@@ -19,7 +19,8 @@ powershell.exe -NoLogo -NoProfile -Command ^
   "  $service = Get-CimInstance Win32_Process -Filter ('ProcessId = ' + $serviceId);" ^
   "  if (!$service -or $service.CommandLine -notmatch '(?:^|\s)-m\s+app\.server(?:\s|$)') { throw '该端口不是剪辑服务，未执行停止。' };" ^
   "  $base = 'http://127.0.0.1:' + $port;" ^
-  "  $health = Invoke-RestMethod -Uri ($base + '/api/health') -TimeoutSec 5;" ^
+  "  $healthResponse = Invoke-WebRequest -UseBasicParsing -Uri ($base + '/api/health') -TimeoutSec 5;" ^
+  "  $health = [Text.Encoding]::UTF8.GetString($healthResponse.RawContentStream.ToArray()) | ConvertFrom-Json;" ^
   "  if ($health.app -ne 'fenjing' -or $health.root -ine (Get-Location).Path) { throw '服务不属于当前项目目录，未执行停止。' };" ^
   "  if ($env:FENJING_STOP_CHECK -eq '--check') { Write-Host ('检查通过：AI 剪辑服务 PID ' + $serviceId + '，本次仅检查，没有停止。'); exit 0 };" ^
   "  if ($health.active_conversations -gt 0) { throw '还有对话指令正在执行，请等待完成后再停止服务。' };" ^
