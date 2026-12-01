@@ -1,0 +1,44 @@
+# Local runtimes and caches
+.venv/
+.deps/
+__pycache__/
+*.py[cod]
+*.log
+node_modules/
+.pytest_cache/
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+
+# Project state, credentials, uploads, and generated video
+/app/uploads/
+/app/data/*
+!/app/data/fonts/
+/app/data/fonts/*
+!/app/data/fonts/MaShanZheng-Regular.ttf
+!/app/data/fonts/SourceHanSansSC-Regular.otf
+!/app/data/fonts/SourceHanSerifSC-Regular.otf
+!/app/data/fonts/SourceHanSerifSC-Bold.otf
+!/app/data/fonts/ZCOOLKuaiLe-Regular.ttf
+!/app/data/fonts/ZCOOLXiaoWei-Regular.ttf
+/engine/models/
+/app/web/wallpaper.png
+/app/web/wallpaper-light.png
+/.backups/
+/analysis/
+/probe_frames/
+/test_out/
+/testdata/
+/测试/
+/测试成品/
+/成品/
+/剪映项目_工作报告.md
+
+# Local report/screenshot scripts and archives
+/tools/make_report.py
+/tools/verify_report.py
+/tools/verify_reference_subtitles.py
+/tools/live_*_check.cjs
+/tools/ffmpeg.zip

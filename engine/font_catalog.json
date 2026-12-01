@@ -1,0 +1,70 @@
+[
+  {
+    "id": "source-han-sans",
+    "label": "思源黑体",
+    "font_name": "Source Han Sans SC",
+    "filename": "SourceHanSansSC-Regular.otf",
+    "source": "https://raw.githubusercontent.com/adobe-fonts/source-han-sans/release/OTF/SimplifiedChinese/SourceHanSansSC-Regular.otf",
+    "license_source": "https://raw.githubusercontent.com/adobe-fonts/source-han-sans/release/LICENSE.txt",
+    "license_file": "third_party/font-licenses/source-han-sans.txt",
+    "sha256": "f1d8611151880c6c336aabeac4640ef434fa13cbfbf1ffe82d0a71b2a5637256",
+    "note": "清晰利落"
+  },
+  {
+    "id": "source-han-serif",
+    "label": "思源宋体",
+    "font_name": "Source Han Serif SC",
+    "filename": "SourceHanSerifSC-Regular.otf",
+    "source": "https://raw.githubusercontent.com/adobe-fonts/source-han-serif/release/OTF/SimplifiedChinese/SourceHanSerifSC-Regular.otf",
+    "license_source": "https://raw.githubusercontent.com/adobe-fonts/source-han-serif/release/LICENSE.txt",
+    "license_file": "third_party/font-licenses/source-han-serif.txt",
+    "sha256": "78aa7a328fd974df2d688c8a9fd74a33d8334dfa84ab24d9d11efb2ffc464117",
+    "note": "叙事文艺"
+  },
+  {
+    "id": "source-han-serif-bold",
+    "label": "思源宋粗",
+    "font_name": "Source Han Serif SC Bold",
+    "ass_family": "Source Han Serif SC",
+    "weight": 700,
+    "filename": "SourceHanSerifSC-Bold.otf",
+    "source": "https://raw.githubusercontent.com/adobe-fonts/source-han-serif/release/OTF/SimplifiedChinese/SourceHanSerifSC-Bold.otf",
+    "license_source": "https://raw.githubusercontent.com/adobe-fonts/source-han-serif/release/LICENSE.txt",
+    "license_file": "third_party/font-licenses/source-han-serif.txt",
+    "sha256": "706b8c0de2deff6cbc0c87e2cdedfd33a78b7ffd76cebb4549012f197ba611fe",
+    "note": "真实粗体 · 短剧对白"
+  },
+  {
+    "id": "ma-shan-zheng",
+    "label": "马善政楷书",
+    "font_name": "Ma Shan Zheng",
+    "filename": "MaShanZheng-Regular.ttf",
+    "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/mashanzheng/MaShanZheng-Regular.ttf",
+    "license_source": "https://raw.githubusercontent.com/google/fonts/main/ofl/mashanzheng/OFL.txt",
+    "license_file": "third_party/font-licenses/ma-shan-zheng.txt",
+    "sha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb",
+    "note": "手写书法"
+  },
+  {
+    "id": "zcool-kuaile",
+    "label": "站酷快乐体",
+    "font_name": "ZCOOL KuaiLe",
+    "filename": "ZCOOLKuaiLe-Regular.ttf",
+    "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/zcoolkuaile/ZCOOLKuaiLe-Regular.ttf",
+    "license_source": "https://raw.githubusercontent.com/google/fonts/main/ofl/zcoolkuaile/OFL.txt",
+    "license_file": "third_party/font-licenses/zcool-kuaile.txt",
+    "sha256": "812a6fc1fe54b6d73a419245c32dfeba8aa33104d5be90d1cf6af082007cb71d",
+    "note": "活泼圆润"
+  },
+  {
+    "id": "zcool-xiaowei",
+    "label": "站酷小薇体",
+    "font_name": "ZCOOL XiaoWei",
+    "filename": "ZCOOLXiaoWei-Regular.ttf",
+    "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/zcoolxiaowei/ZCOOLXiaoWei-Regular.ttf",
+    "license_source": "https://raw.githubusercontent.com/google/fonts/main/ofl/zcoolxiaowei/OFL.txt",
+    "license_file": "third_party/font-licenses/zcool-xiaowei.txt",
+    "sha256": "a42b620140f493db42f741351dfbf343c0936d58588ee8004b8b2a218d997ff1",
+    "note": "优雅标题"
+  }
+]
