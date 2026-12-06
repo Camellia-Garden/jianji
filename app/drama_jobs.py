@@ -17,12 +17,14 @@ from engine.subtitle import Cue, validate_cues, write_srt, normalize_style
 from engine.transcribe import _resolve_model, recommended_model, parse_corrections
 from engine.drama_export import output_folder, publish
 from engine import drama_preview
+from app.dialogue_books import DialogueBooks
 
 
 class DramaManager:
     def __init__(self, root):
         self.root = Path(root)
         self.root.mkdir(parents=True, exist_ok=True)
+        self.dialogue_books = DialogueBooks(self.root)
         self.lock = threading.RLock()
         self.executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="drama")
         self.jobs, self.active, self.cancel_flags = {}, set(), {}
@@ -99,7 +101,8 @@ class DramaManager:
         project = self.refresh_project(pid)
         opts = {"model": recommended_model(), "language": "zh", "subtitles": True, "burn_subtitles": True,
                 "canvas": "source", "bgm_dir": "", "bgm_ratio": 0.4, "mood": "", "glossary": "",
-                "corrections": "", "subtitle_style": normalize_style(), "output_dir": "", "title": ""}
+                "corrections": "", "subtitle_style": normalize_style(), "output_dir": "", "title": "",
+                "dialogue_book_id": "", "dialogue_correction": True}
         opts.update(project.get('subtitle_vocabulary', {}))
         supplied = options or {}
         if set(supplied) - set(opts):
@@ -128,13 +131,22 @@ class DramaManager:
             raise ValueError("请求的集数不在扫描结果中")
         if any(not available[e]["ready"] for e in selected):
             raise ValueError("所选集存在重复镜头号，请先处理冲突")
+        if not isinstance(opts['dialogue_correction'], bool):
+            raise ValueError('台词本校正开关须为布尔值')
+        book = None
+        if opts['dialogue_book_id'] and opts['dialogue_correction'] and opts['subtitles']:
+            book = self.dialogue_books.get(opts['dialogue_book_id'])
+            if '*' in book['episodes'] and len(selected) != 1:
+                raise ValueError('未分集台词本一次只能用于一集，请选择单集或导入含集数标题的台词本')
+            book['episodes'] = {number: rows for number, rows in book['episodes'].items()
+                                if number == '*' or int(number) in selected}
         jid = uuid.uuid4().hex[:16]
         title = opts['title'].strip() or Path(project['directory']).name
         destination = output_folder(opts['output_dir'].strip(), title, jid) if opts['output_dir'].strip() else ''
         job = {"id": jid, "project_id": pid, "directory": project["directory"],
                "title": title, "output_dir": destination, "events": [],
                "created": time.time(), "updated": time.time(), "status": "queued", "message": "等待处理",
-               "options": opts, "episodes": [
+               "options": opts, "dialogue_book": book, "episodes": [
                    {"episode": e, "clips": copy.deepcopy(available[e]["clips"]), "status": "pending", "error": None,
                     "result": None, "needs_render": False} for e in selected]}
         with self.lock:
@@ -309,7 +321,12 @@ class DramaManager:
                 folder = self.episode_folder(jid, entry["episode"])
                 try:
                     if not (entry['needs_render'] and (folder / 'episode.json').is_file() and (folder / 'base.mkv').is_file()):
-                        prepare_episode(entry["clips"], folder, job["options"], self.root / "asr-cache", progress, check)
+                        episode_options = dict(job['options'])
+                        if job.get('dialogue_book'):
+                            book = job['dialogue_book']
+                            episode_options['dialogue_lines'] = book['episodes'].get(str(entry['episode']), book['episodes'].get('*', []))
+                            episode_options['dialogue_book_name'] = book['name']
+                        prepare_episode(entry["clips"], folder, episode_options, self.root / "asr-cache", progress, check)
                     result = render_episode(folder, entry["episode"], job["options"], progress, check)
                     if job.get('output_dir'):
                         progress({'stage': 'publishing', 'message': '将成片与字幕保存到输出文件夹'})

@@ -40,7 +40,7 @@ function syncConversation(){
  $('apiStatus').textContent=state.connected&&!state.connectPending?'当前会话已连接':state.config?'已配置 · '+$('llmModel').value:'尚未配置 API';
  $('apiStatus').classList.toggle('connected',ready);
  $('conversationTitle').textContent=conversationTitle||'对话剪辑';
- $('chatOptionsSummary').textContent=($('subtitles').checked?'识别字幕':'不识别字幕')+' · '+($('canvas').value==='source'?'跟随素材画幅':$('canvas').value)+' · '+($('bgmDir').value?'配乐参考音量 '+$('ratio').value+'%':'保留原声')+'。也可以直接在对话里提出修改。';
+ $('chatOptionsSummary').textContent=($('subtitles').checked?'识别字幕':'不识别字幕')+' · '+($('canvas').value==='source'?'跟随素材画幅':$('canvas').value)+' · '+($('bgmDir').value?'配乐参考音量 '+$('ratio').value+'%':'保留原声')+($('dialogueBook').value&&$('dialogueCorrection').checked?' · 台词本纠错':'')+'。也可以直接在对话里提出修改。';
 }
 window.syncConversation=syncConversation;
 $('chatSettings').onclick=()=>showPage('episodes');$('chatAllTasks').onclick=()=>showPage('jobs');
@@ -99,6 +99,13 @@ function displayConversationEvent(ev){
  if(ev.type==='tool_result'){
   let result;try{result=JSON.parse(ev.result)}catch{}
   message('tool',result?.message||result?.error||String(ev.result).slice(0,700));
+  if(result?.dialogue_review){
+   const details=document.createElement('details');details.className='message tool';
+   const title=document.createElement('summary');title.textContent='台词本校正记录';details.append(title);
+   for(const change of result.dialogue_review.changes){const row=document.createElement('p');row.textContent='第 '+(change.cue_index+1)+' 句：'+change.before+' → '+change.after+'（台词本第 '+change.script_line+' 行）';details.append(row);}
+   if(result.dialogue_review.review_indices.length){const row=document.createElement('p');row.textContent='匹配不足待复核：第 '+result.dialogue_review.review_indices.map(index=>index+1).join('、')+' 句；识别原文已保留。';details.append(row);}
+   $('chat').append(details);
+  }
   if(result?.ok&&result.job_id)trackJob(result.job_id);
  }
  if(ev.type==='error')message('error','处理失败：'+ev.error);

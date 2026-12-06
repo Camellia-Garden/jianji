@@ -81,6 +81,7 @@ class EditorAgent:
             'cursor': self.session.cursor, 'bgm': self.session.bgm, 'bgm_volume': self.session.bgm_volume,
             'batch_state': self.batch_state, 'render_outputs': self.render_outputs,
             'last_render': self.last_render, 'last_render_id': self.last_render_id,
+            'dialogue_reviews': self.session.dialogue_reviews,
         }
 
     def restore(self, data):
@@ -96,6 +97,7 @@ class EditorAgent:
         self.batch_state.update(data['batch_state'])
         self.render_outputs.update(data['render_outputs'])
         self.last_render, self.last_render_id = data['last_render'], data['last_render_id']
+        session.dialogue_reviews = data.get('dialogue_reviews', [])
 
     def set_context(self, media_dir, drama_tools=None, options=None):
         """更新工具与当前配置，保留对话历史和已建立的时间线。"""
@@ -103,6 +105,7 @@ class EditorAgent:
         self.session.output_dir = (options or {}).get('output_dir', '')
         from .subtitle import normalize_style
         self.session.subtitle_style = normalize_style((options or {}).get('subtitle_style'))
+        self.session.subtitle_options = {key: (options or {}).get(key) for key in ('model', 'language', 'glossary', 'corrections')}
         self.tools, self.dispatch = list(self.base_tools), dict(self.base_dispatch)
         prompt = SYSTEM_PROMPT
         if drama_tools:

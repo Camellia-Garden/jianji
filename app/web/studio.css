@@ -96,3 +96,6 @@ dialog{background:var(--dialog);color:var(--text);border-color:var(--line);box-s
  .number-unit input[type=number]{width:57px}.style-field label{font-size:11px}.style-bottom{gap:10px}.font-select-row{flex-wrap:nowrap}.font-select-row button{font-size:11px;padding:7px 8px}.subtitle-dialog{padding:14px}
  .list-tools select{min-width:110px}.page-heading.compact{margin-bottom:20px}.theme-toggle{border-color:var(--line)}.size-hint{font-size:11px}
 }
+
+.dialogue-preview { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 240px; overflow: auto; font: inherit; font-size: 13px; line-height: 1.7; }
+#dialogueReview { margin: 8px 0; max-height: 160px; overflow: auto; }

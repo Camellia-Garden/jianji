@@ -160,6 +160,7 @@ class WorkbenchV2Tests(unittest.TestCase):
         good=segment('陈姐，你出来看一下。', '陈姐，你出来看一下。')
         info=SimpleNamespace(language='zh',duration=2.5)
         with patch('engine.transcribe._resolve_model',return_value=str(self.root)), \
+             patch('engine.transcribe._read_audio'), \
              patch('engine.transcribe.ff.run'),patch('engine.transcribe.ff.probe',return_value={'duration_us':1799500}), \
              patch('engine.transcribe._load_model') as load:
             load.return_value.transcribe.side_effect=[(iter([bad]),info),(iter([good]),info)]
@@ -180,6 +181,7 @@ class WorkbenchV2Tests(unittest.TestCase):
             word='陈简',start=.2,end=1,probability=.9)])
         info=SimpleNamespace(language='zh',duration=2.5)
         with patch('engine.transcribe._resolve_model',return_value=str(self.root)), \
+             patch('engine.transcribe._read_audio'), \
              patch('engine.transcribe.ff.run'),patch('engine.transcribe.ff.probe',return_value={'duration_us':2000000}), \
              patch('engine.transcribe._load_model') as load:
             load.return_value.transcribe.side_effect=[(iter([bad]),info),(iter([]),info)]

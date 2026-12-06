@@ -26,6 +26,7 @@ def build_drama_tools(manager, project_id, defaults, session_state=None):
               "title": {"type": "string", "description": "任务名称"},
               "glossary": {"type": "string", "description": "本剧人名术语"},
               "corrections": {"type": "string", "description": "用户明确指定的错误词=正确词，每行一组"},
+              "dialogue_correction": {"type": "boolean", "description": "是否对照设置中已导入的台词本校正字幕，默认沿用设置"},
               "subtitle_style": {"type": "object", "description": "只填写用户明确要修改的字幕样式，其他样式保持当前设置",
                   "properties": {"font_name": {"type": "string"}, "font_size_ratio": {"type": "number", "minimum": .01, "maximum": .35},
                     "position_x_ratio": {"type": "number"}, "position_y_ratio": {"type": "number"},
@@ -51,7 +52,7 @@ def build_drama_tools(manager, project_id, defaults, session_state=None):
 
     def process(args):
         opts = dict(defaults)
-        for key in ("subtitles", "burn_subtitles", "canvas", "bgm_dir", "bgm_ratio", "output_dir", "title", "glossary", "corrections", "mood"):
+        for key in ("subtitles", "burn_subtitles", "canvas", "bgm_dir", "bgm_ratio", "output_dir", "title", "glossary", "corrections", "mood", "dialogue_correction"):
             if key in args: opts[key] = args[key]
         if 'subtitle_style' in args:
             opts['subtitle_style'] = {**opts.get('subtitle_style', {}), **args['subtitle_style']}

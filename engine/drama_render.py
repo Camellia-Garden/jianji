@@ -11,6 +11,7 @@ import time
 import uuid
 from . import ffmpeg_tools as ff, subtitle as sub, transcribe as tr
 from .drama import fingerprint
+from .dialogue import correct_cues, ALIGNMENT_VERSION
 
 
 class Cancelled(Exception):
@@ -73,9 +74,10 @@ def prepare_episode(clips, folder: Path, options, cache_dir: Path, progress, che
         actual = fingerprint(clip["path"])
         if any(actual[k] != clip[k] for k in ("size", "mtime_ns")):
             raise ValueError(f"素材在扫描后已变更，请重新扫描：{clip['name']}")
-    prepare_options = {k: options.get(k) for k in ('model', 'language', 'subtitles', 'canvas', 'glossary', 'corrections')}
+    prepare_options = {k: options.get(k) for k in ('model', 'language', 'subtitles', 'canvas', 'glossary', 'corrections', 'dialogue_lines', 'dialogue_book_name')}
     signature = hashlib.sha256(json.dumps(
-        {"clips": clips, "options": prepare_options, "asr_version": tr.CACHE_VERSION, "version": 2}, sort_keys=True).encode()).hexdigest()
+        {"clips": clips, "options": prepare_options, "asr_version": tr.CACHE_VERSION,
+         "alignment_version": ALIGNMENT_VERSION, "version": 2}, sort_keys=True).encode()).hexdigest()
     metadata = folder / "episode.json"
     if metadata.is_file() and (folder / "base.mkv").is_file():
         saved = json.loads(metadata.read_text(encoding="utf-8"))
@@ -139,6 +141,16 @@ def prepare_episode(clips, folder: Path, options, cache_dir: Path, progress, che
         timeline.append({"shot": clip["shot"], "source": clip["path"], "name": clip["name"],
                          "start_us": cursor, "duration_us": duration_us, "has_audio": info["has_audio"]})
         cursor += duration_us
+    original_cues = [asdict(c) for c in all_cues]
+    dialogue_review = None
+    if options.get('subtitles', True) and 'dialogue_lines' in options:
+        check_cancel()
+        progress({'stage': 'correcting', 'message': '对照本集台词本校正错字，保留语音时间轴'})
+        all_cues, dialogue_review = correct_cues(all_cues, options['dialogue_lines'])
+        dialogue_review['book_name'] = options.get('dialogue_book_name', '')
+        if not options['dialogue_lines']:
+            dialogue_review['message'] = '台词本未覆盖本集，已保留语音识别原文，请复核'
+        progress({'stage': 'correcting', 'message': dialogue_review['message']})
     concat = folder / "concat.txt"
     concat.write_text("ffconcat version 1.0\n" + "".join(
         f"file '{name}'\nduration {duration:.9f}\n" for name, duration in files), encoding="utf-8")
@@ -152,6 +164,7 @@ def prepare_episode(clips, folder: Path, options, cache_dir: Path, progress, che
     data = {"signature": signature, "width": width, "height": height, "fps": fps,
             "duration_us": cursor, "video_track": timeline, "cues": [asdict(c) for c in all_cues],
             "manual_revision": 0, "subtitles_enabled": options.get("subtitles", True),
+            "original_cues": original_cues, "dialogue_review": dialogue_review,
             "subtitle_style": sub.normalize_style(options.get('subtitle_style'))}
     save_json(metadata, data)
     return data
@@ -231,10 +244,16 @@ def render_episode(folder: Path, number: int, options, progress, check_cancel):
     if not probe["has_video"] or abs(probe["duration_us"] - data["duration_us"]) > 150000:
         raise RuntimeError("导出时长校验失败")
     temp.replace(output)
+    review = data.get('dialogue_review') or {}
+    originals = data.get('original_cues', [])
+    review_times = {(originals[i]['start_us'], originals[i]['end_us'])
+                    for i in review.get('review_indices', []) if i < len(originals)}
     result = {"video": str(output), "srt": str(srt), "ass": str(ass),
               "timeline": str(folder / f"{stem}.timeline.json"), "duration_us": data["duration_us"],
               "width": data["width"], "height": data["height"], "subtitle_count": len(cues),
-              "low_confidence_count": sum(c.confidence is not None and c.confidence < 0.65 for c in cues),
+              "low_confidence_count": sum((c.confidence is not None and c.confidence < 0.65)
+                                          or (c.start_us, c.end_us) in review_times for c in cues),
+              "dialogue_corrected_count": (data.get('dialogue_review') or {}).get('corrected_cues', 0),
               "bgm": mix, "rendered_revision": data["manual_revision"], "subtitle_style": style}
     save_json(folder / "result.json", result)
     return result

@@ -10,6 +10,7 @@ import os
 import re
 import tempfile
 import threading
+import wave
 from .subtitle import Cue, Word, words_to_cues
 from .drama import fingerprint
 from . import ffmpeg_tools as ff
@@ -86,6 +87,17 @@ def _load_model(path, device, compute_type):
     return WhisperModel(path, device=device, compute_type=compute_type, cpu_threads=4)
 
 
+def _read_audio(wav):
+    """读取已由 FFmpeg 转换的 PCM，避免 Whisper 再通过 PyAV 解码。"""
+    import numpy as np
+
+    with wave.open(str(wav), 'rb') as source:
+        if (source.getnchannels(), source.getsampwidth(), source.getframerate()) != (1, 2, 16000):
+            raise ValueError('字幕识别音频须为 16 kHz 单声道 PCM16')
+        samples = source.readframes(source.getnframes())
+    return np.frombuffer(samples, dtype='<i2').astype(np.float32) / 32768.0
+
+
 def transcribe(media_path: str, *, model_size="tiny", language=None, device="cpu",
                compute_type="int8", workdir=None, cache_dir=None, progress=None,
                check_cancel=None, initial_prompt=None, corrections="") -> list[Cue]:
@@ -119,10 +131,11 @@ def transcribe(media_path: str, *, model_size="tiny", language=None, device="cpu
             wav = str(Path(tmp) / "audio.wav")
             ff.run([ff.ffmpeg_bin(), "-y", "-i", media_path, "-vn", "-ac", "1",
                     "-ar", "16000", "-af", "apad=pad_dur=0.5", "-c:a", "pcm_s16le", wav])
+            audio = _read_audio(wav)
             model = _load_model(model_ref, device, compute_type)
             def recognize(prompt, hotwords):
                 stream, metadata = model.transcribe(
-                    wav, language=language, beam_size=5, word_timestamps=True,
+                    audio, language=language, beam_size=5, word_timestamps=True,
                     vad_filter=True, vad_parameters={"min_silence_duration_ms": 500, "speech_pad_ms": 250},
                     condition_on_previous_text=False, initial_prompt=prompt,
                     hotwords=hotwords, temperature=0.0)

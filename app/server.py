@@ -92,6 +92,8 @@ def _configure(agent, project_id, options):
         directory = manager.project(project_id)['directory']
         extras = build_drama_tools(manager, project_id, options, agent.batch_state)
     agent.set_context(directory, extras, options)
+    book_id = options.get('dialogue_book_id')
+    agent.session.dialogue_book = manager.dialogue_books.get(book_id) if book_id and options.get('dialogue_correction', True) else None
 
 
 @app.get('/api/conversations')

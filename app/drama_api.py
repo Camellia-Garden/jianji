@@ -7,6 +7,7 @@ from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 from engine.transcribe import local_models, recommended_model
 from engine.fonts import list_fonts, font_path, import_font, MAX_FONT_BYTES
+from engine.dialogue import MAX_BOOK_BYTES
 
 
 class DirectoryRequest(BaseModel):
@@ -54,7 +55,27 @@ def create_router(manager):
 
     @router.get("/models")
     def models():
-        return {"models": local_models(), "device": "cpu", "recommended": recommended_model(), "ui_version": 7}
+        return {"models": local_models(), "device": "cpu", "recommended": recommended_model(), "ui_version": 8}
+
+    @router.get('/dialogue-books')
+    def dialogue_books():
+        return {'books': manager.dialogue_books.list()}
+
+    @router.post('/dialogue-books/import')
+    async def import_dialogue_book(file: UploadFile = File(...)):
+        try:
+            data = await file.read(MAX_BOOK_BYTES + 1)
+            return call(manager.dialogue_books.import_file, file.filename, data)
+        finally:
+            await file.close()
+
+    @router.get('/dialogue-books/{book_id}')
+    def dialogue_book(book_id: str, episode: int | None = None):
+        book = call(manager.dialogue_books.get, book_id)
+        number = str(episode) if episode is not None else next(iter(book['episodes']))
+        rows = book['episodes'].get(number, book['episodes'].get('*', []))
+        return {**manager.dialogue_books.summary(book), 'preview_episode': number,
+                'preview': rows[:10], 'preview_total': len(rows)}
 
     @router.get('/fonts')
     def fonts():

@@ -38,6 +38,9 @@ class EditSession:
         self.media_dir = None
         self.output_dir = ''
         self.subtitle_style = sub.normalize_style()
+        self.subtitle_options = {}
+        self.dialogue_book = None
+        self.dialogue_reviews = []
 
     # ---- 素材解析 ----
     def resolve(self, path: str) -> str:
@@ -289,8 +292,25 @@ def build_tools(session: EditSession):
                     if os.path.abspath(session.tl.materials[s.material_id].path) == os.path.abspath(path)]
         if not segments:
             return _err("先将该素材 add_clip 到时间线，字幕才能跟随剪辑位置")
-        cues = tr.transcribe(path, model_size="small", language=args.get("language"),
+        opts = session.subtitle_options
+        cues = tr.transcribe(path, model_size=opts.get('model') or 'small', language=args.get('language', opts.get('language')),
+                            initial_prompt=opts.get('glossary') or None, corrections=opts.get('corrections') or '',
                             cache_dir=os.path.join(os.path.dirname(__file__), "..", "app", "data", "asr-cache"))
+        review = None
+        if session.dialogue_book:
+            from .dialogue import correct_cues
+            from .drama import parse_filename
+            parsed = parse_filename(os.path.basename(path))
+            book = session.dialogue_book
+            lines = book['episodes'].get(str(parsed[0]) if parsed else '', book['episodes'].get('*', []))
+            if not lines and not parsed:
+                raise ValueError('此素材无法判断集数，请使用带集数的文件名，或导入不含集数标题的单集台词本')
+            original = [{'start_us': c.start_us, 'end_us': c.end_us, 'text': c.text} for c in cues]
+            cues, review = correct_cues(cues, lines)
+            if not lines:
+                review['message'] = '台词本未覆盖本集，保留识别原文，请复核'
+            session.dialogue_reviews.append({'path': path, 'book_name': book['name'],
+                                            'original_cues': original, **review})
         count = 0
         for seg in segments:
             mat = session.tl.materials[seg.material_id]
@@ -300,7 +320,8 @@ def build_tools(session: EditSession):
             for c in mapped:
                 _text(c.text, c.start_us, c.end_us, None, None)
             count += len(mapped)
-        return _ok(f"已按剪辑位置同步 {count} 条字幕")
+        return json.dumps({'ok': True, 'message': f"已按剪辑位置同步 {count} 条字幕" + ('；' + review['message'] if review else ''),
+                           'dialogue_review': review}, ensure_ascii=False)
 
     def _status(args):
         return json.dumps(session.summary(), ensure_ascii=False)
@@ -332,10 +353,14 @@ def build_tools(session: EditSession):
         directory = session.media_dir
         output_dir = session.output_dir
         subtitle_style = dict(session.subtitle_style)
+        subtitle_options = dict(session.subtitle_options)
+        dialogue_book = session.dialogue_book
         session.__init__(session.tl.width, session.tl.height, session.tl.fps)
         session.media_dir = directory
         session.output_dir = output_dir
         session.subtitle_style = subtitle_style
+        session.subtitle_options = subtitle_options
+        session.dialogue_book = dialogue_book
         return _ok("已清空")
 
     dispatch = {

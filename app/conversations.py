@@ -9,7 +9,7 @@ from engine.drama_render import save_json
 _EDITING_SETTINGS = {
     'title', 'output_dir', 'model', 'language', 'subtitles', 'burn_subtitles',
     'canvas', 'bgm_dir', 'bgm_ratio', 'mood', 'glossary', 'corrections',
-    'subtitle_style', 'selected_episodes',
+    'subtitle_style', 'selected_episodes', 'dialogue_book_id', 'dialogue_correction',
 }
 
 

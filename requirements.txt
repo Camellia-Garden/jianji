@@ -1,5 +1,7 @@
 # FFmpeg and ffprobe are provided by the Windows setup or configured separately.
 faster-whisper==1.2.1
+# PyAV 19 removes metadata_errors used by faster-whisper 1.2.1.
+av==18.1.1
 fastapi==0.165.0
 openai==3.61.0
 opencc-python-reimplemented==0.1.7
